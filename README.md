@@ -36,6 +36,10 @@ The documentation is hosted on [docs.iteam.studio](https://docs.iteam.studio), i
 
 ## Tests
 
+The package requires Swift 6.3 or newer. Run the host tests on macOS, Linux, or Windows with `swift test`. Run benchmarks serially with `swift test --no-parallel --filter PerformanceBenchmarkTests`.
+
+Open the package root in VS Code and install the recommended Swift extension. Use **Tasks: Run Task** for correctness tests, benchmarks, and the Embedded smoke test. In **Run and Debug**, select the host or Embedded smoke test. Use **Test Explorer** to debug individual Swift Testing tests.
+
 Tests are grouped with Swift Testing suites so you can run focused subsets from Xcode's test navigator:
 
 - `Smoke Rendering Tests`
@@ -53,3 +57,17 @@ The repository includes two Xcode test plans:
 
 - `SwiftHTIntegrityTest.xctestplan` for smoke and integrity suites.
 - `SwiftHTPerformanceTest.xctestplan` for benchmark suites.
+
+## Embedded Swift
+
+Use a Swift.org toolchain that ships the Embedded standard library for your target. On macOS, select the Swift.org toolchain in VS Code. On Windows, open the package in a VS Code WSL window and select a Linux Swift toolchain there to run the Embedded smoke test. Native Windows uses the regular Swift toolchain for `swift test`. [Swift toolchain downloads](https://www.swift.org/install/)
+
+From the package root, build and run the standalone smoke test with whole-module optimization:
+
+```sh
+swift run --scratch-path .build/embedded -c release -Xswiftc -enable-experimental-feature -Xswiftc Embedded SwiftHTEmbeddedSmoke
+```
+
+To use SwiftHT in an Embedded Swift package, enable the `Embedded` experimental feature for both SwiftHT and its consumer. A release build with `-Xswiftc -enable-experimental-feature -Xswiftc Embedded` applies it to the Swift targets that SwiftPM builds.
+
+Use `hyperBytes` for UTF-8 output in either mode. Embedded builds support the HTML and CSS builders, generic components, and buffered output. Use generic elements for composition in Embedded Swift. `hyperData`, `HTView`, the type-erased element wrappers, and direct HTML rendering of dictionaries are full Swift APIs. For CSS on Embedded targets, ordered property tuples keep rendering independent of the Swift Unicode data tables that string-keyed dictionaries may require.

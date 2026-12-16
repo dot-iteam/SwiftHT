@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "SwiftHT: Run correctness tests",
+            "type": "swift",
+            "args": ["test", "--skip", "PerformanceBenchmarkTests"],
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": ["$swiftc"]
+        },
+        {
+            "label": "SwiftHT: Run performance tests",
+            "type": "swift",
+            "args": ["test", "--no-parallel", "--filter", "PerformanceBenchmarkTests"],
+            "group": "test",
+            "problemMatcher": ["$swiftc"]
+        },
+        {
+            "label": "SwiftHT: Run Embedded smoke test",
+            "type": "swift",
+            "args": [
+                "run", "--scratch-path", ".build/embedded", "-c", "release",
+                "-Xswiftc", "-enable-experimental-feature", "-Xswiftc", "Embedded",
+                "SwiftHTEmbeddedSmoke"
+            ],
+            "group": "test",
+            "problemMatcher": ["$swiftc"]
+        },
+        {
+            "label": "SwiftHT: Build host smoke test",
+            "type": "swift",
+            "args": ["build", "--product", "SwiftHTEmbeddedSmoke"],
+            "problemMatcher": ["$swiftc"]
+        },
+        {
+            "label": "SwiftHT: Build Embedded smoke test",
+            "type": "swift",
+            "args": [
+                "build", "--scratch-path", ".build/embedded", "-c", "release",
+                "-Xswiftc", "-enable-experimental-feature", "-Xswiftc", "Embedded",
+                "--product", "SwiftHTEmbeddedSmoke"
+            ],
+            "dontTriggerTestDiscovery": true,
+            "problemMatcher": ["$swiftc"]
+        }
+    ]
+}

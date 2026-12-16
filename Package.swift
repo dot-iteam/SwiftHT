@@ -23,6 +23,11 @@ let package = Package(
             name: "SwiftHTTest",
             dependencies: ["SwiftHT"]
         ),
+        .executableTarget(
+            name: "SwiftHTEmbeddedSmoke",
+            dependencies: ["SwiftHT"],
+            path: "Tests/SwiftHTEmbeddedSmoke"
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

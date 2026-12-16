@@ -13,6 +13,9 @@ public protocol CSSElement : HTElement {
 
 }
 
+#if hasFeature(Embedded)
+extension HTPair: CSSElement where First: CSSElement, Second: CSSElement {}
+#else
 /// A variadic group of CSS elements that renders each element in order.
 ///
 /// `CSSGroup` is the concrete type that ``CSSBuilder`` uses for blocks with
@@ -35,6 +38,7 @@ public struct CSSGroup<each E: CSSElement> : CSSElement {
         repeat (each value).write(to: &writer)
     }
 }
+#endif
 
 /// An empty CSS element used by builders and generic defaults.
 public struct EmptyCSS : CSSElement {
@@ -71,6 +75,7 @@ public struct CSSOptional<E: CSSElement> : CSSElement {
     }
 }
 
+#if !hasFeature(Embedded)
 /// A type-erased CSS element.
 ///
 /// Use `AnyCSSElement` when you need to store heterogeneous CSS element values
@@ -93,6 +98,7 @@ public struct AnyCSSElement : CSSElement {
         value.write(to: &writer)
     }
 }
+#endif
 
 /// A collection of CSS elements that renders each element in order.
 public struct CSSArray<E: CSSElement> : CSSElement {
@@ -187,6 +193,21 @@ public struct CSSBuilder {
         CSSArray(element.map { entry in CSSProperty.prop(entry.key, entry.value) })
     }
 
+    #if hasFeature(Embedded)
+    public static func buildBlock() -> EmptyCSS {
+        EmptyCSS()
+    }
+
+    public static func buildPartialBlock<C: CSSElement>(first: C) -> C {
+        first
+    }
+
+    public static func buildPartialBlock<Accumulated: CSSElement, Next: CSSElement>(
+        accumulated: Accumulated, next: Next
+    ) -> some CSSElement {
+        HTPair(first: accumulated, second: next)
+    }
+    #else
     /// Combines zero or more CSS elements into a group.
     ///
     /// - Parameter components: The elements in the builder block.
@@ -212,6 +233,7 @@ public struct CSSBuilder {
     public static func buildPartialBlock<each E: CSSElement, C: CSSElement>(accumulated: CSSGroup<repeat each E>, next: C) -> CSSGroup<repeat each E, C> {
         return CSSGroup<repeat each E, C>(value: repeat each accumulated.value, next)
     }
+    #endif
 
     /// Wraps an optional CSS element from an `if` statement without an `else` branch.
     ///
@@ -267,6 +289,7 @@ public enum CSSProperty : CSSElement {
     }
 }
 
+#if !hasFeature(Embedded)
 extension Dictionary: HTElement where Key == String, Value == String {
     /// Writes each dictionary entry as a CSS property.
     ///
@@ -281,6 +304,7 @@ extension Dictionary: HTElement where Key == String, Value == String {
         }
     }
 }
+#endif
 
 /// Creates a CSS property declaration.
 ///
@@ -354,6 +378,12 @@ extension Css where Content == EmptyCSS {
     }
 }
 
+#if hasFeature(Embedded)
+/// Creates a CSS rule that contains only properties.
+public func css(_ value: String, _ properties: CSSProperty...) -> Css<EmptyCSS> {
+    .init(value, properties, content: {})
+}
+#else
 /// Creates a CSS rule that contains only properties.
 ///
 /// - Parameters:
@@ -363,6 +393,7 @@ extension Css where Content == EmptyCSS {
 public func css(_ value: String, _ properties: CSSProperty...) -> Css<CSSGroup<EmptyCSS>> {
     .init(value, properties, content: { EmptyCSS() })
 }
+#endif
 
 /// Creates a CSS rule from properties and builder content.
 ///

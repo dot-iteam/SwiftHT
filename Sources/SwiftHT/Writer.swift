@@ -22,7 +22,7 @@ public protocol HTWriter {
 /// A byte-buffered writer for UTF-8 HTML output.
 ///
 /// `BufferedHTWriter` is the default writer used by ``HTElement/description``
-/// and ``hyperData(capacity:content:)``.
+/// and ``hyperBytes(capacity:content:)``.
 public struct BufferedHTWriter : HTWriter {
     /// The rendered output bytes.
     public var data: Array<UInt8>

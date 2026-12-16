@@ -5,6 +5,10 @@
 //  Created by Dot iTeam on 2026-05-27.
 //
 
+#if !hasFeature(Embedded)
+import Foundation
+#endif
+
 /// A value that can render itself as HTML.
 ///
 /// Conform to `HTElement` when you want a type to participate in SwiftHT's
@@ -28,10 +32,26 @@ public extension HTElement {
     var description: String {
         var writer = BufferedHTWriter()
         self.write(to: &writer)
+        #if hasFeature(Embedded)
+        return String(validating: writer.data, as: UTF8.self) ?? ""
+        #else
         return String(bytes: writer.data, encoding: .utf8) ?? ""
+        #endif
     }
 }
 
+#if hasFeature(Embedded)
+// Embedded Swift can specialize both writer calls without a parameter pack.
+struct HTPair<First: HTElement, Second: HTElement>: HTElement {
+    let first: First
+    let second: Second
+
+    func write(to writer: inout some HTWriter) {
+        first.write(to: &writer)
+        second.write(to: &writer)
+    }
+}
+#else
 /// A variadic group of HTML elements that renders each element in order.
 ///
 /// `HTGroup` is the concrete type that ``HTBuilder`` uses for blocks with
@@ -54,6 +74,7 @@ public struct HTGroup<each E: HTElement> : HTElement {
         repeat (each value).write(to: &writer)
     }
 }
+#endif
 
 /// Writes a string-convertible value with HTML escaping applied.
 ///
@@ -68,21 +89,28 @@ public func writeEncodedHtml(
     _ value: some CustomStringConvertible,
     to writer: inout some HTWriter
 ) {
-    value.description.forEach {
-        switch $0 {
-        case ">":
-            writer.write("&gt;")
-        case "<":
-            writer.write("&lt;")
-        case "&":
-            writer.write("&amp;")
-        case "\"":
-            writer.write("&quot;")
-        case "\'":
-            writer.write("&apos;")
-        default:
-            writer.write($0)
+    let text = value.description
+    let utf8 = text.utf8
+    var start = utf8.startIndex
+    for index in utf8.indices {
+        let entity: String
+        switch utf8[index] {
+        case 0x3E: entity = "&gt;"   // >
+        case 0x3C: entity = "&lt;"   // <
+        case 0x26: entity = "&amp;"  // &
+        case 0x22: entity = "&quot;" // "
+        case 0x27: entity = "&apos;" // '
+        default: continue
         }
+
+        if start != index {
+            writer.write(String(decoding: utf8[start..<index], as: UTF8.self))
+        }
+        writer.write(entity)
+        start = utf8.index(after: index)
+    }
+    if start != utf8.endIndex {
+        writer.write(start == utf8.startIndex ? text : String(decoding: utf8[start...], as: UTF8.self))
     }
 }
 
@@ -155,6 +183,7 @@ public struct HTOptional<E: HTElement> : HTElement {
     }
 }
 
+#if !hasFeature(Embedded)
 /// A type-erased HTML element.
 ///
 /// Use `AnyHTElement` when you need to store heterogeneous element values in a
@@ -177,6 +206,7 @@ public struct AnyHTElement : HTElement {
         value.write(to: &writer)
     }
 }
+#endif
 
 /// A collection of HTML elements that renders each element in order.
 public struct HTArray<E: HTElement> : HTElement {
@@ -252,6 +282,21 @@ public struct HTBuilder {
         element
     }
 
+    #if hasFeature(Embedded)
+    public static func buildBlock() -> Empty {
+        Empty()
+    }
+
+    public static func buildPartialBlock<C: HTElement>(first: C) -> C {
+        first
+    }
+
+    public static func buildPartialBlock<Accumulated: HTElement, Next: HTElement>(
+        accumulated: Accumulated, next: Next
+    ) -> some HTElement {
+        HTPair(first: accumulated, second: next)
+    }
+    #else
     /// Combines zero or more elements into a group.
     ///
     /// - Parameter components: The elements in the builder block.
@@ -277,6 +322,7 @@ public struct HTBuilder {
     public static func buildPartialBlock<each E: HTElement, C: HTElement>(accumulated: HTGroup<repeat each E>, next: C) -> HTGroup<repeat each E, C> {
         return HTGroup<repeat each E, C>(value: repeat each accumulated.value, next)
     }
+    #endif
 
     /// Wraps an optional element from an `if` statement without an `else` branch.
     ///
@@ -322,6 +368,18 @@ public func HTElements<E: HTElement>(@HTBuilder content: () -> E) -> E {
     content()
 }
 
+/// Renders HTML content directly into UTF-8 bytes.
+/// - Parameters:
+///   - capacity: The initial byte capacity reserved by the buffered writer.
+///   - content: A builder that returns the HTML content to render.
+/// - Returns: UTF-8 bytes containing the rendered HTML.
+public func hyperBytes<E: HTElement>(capacity: Int = 4*1024, @HTBuilder content: () -> E) -> [UInt8] {
+    var writer = BufferedHTWriter(capacity: capacity)
+    content().write(to: &writer)
+    return writer.data
+}
+
+#if !hasFeature(Embedded)
 /// Renders HTML content directly into `Data`.
 ///
 /// Use `hyperData` when sending generated HTML over a network response or
@@ -331,11 +389,10 @@ public func HTElements<E: HTElement>(@HTBuilder content: () -> E) -> E {
 ///   - capacity: The initial byte capacity reserved by the buffered writer.
 ///   - content: A builder that returns the HTML content to render.
 /// - Returns: UTF-8 data containing the rendered HTML.
-public func hyperData<E: HTElement>(capacity: Int = 4*1024, @HTBuilder content: () -> E) -> Data {
-    var writer = BufferedHTWriter(capacity: capacity)
-    content().write(to: &writer)
-    return Data(bytes: writer.data, count: writer.data.count)
+public func hyperData<E: HTElement>(capacity: Int = 4*1024, @HTBuilder content: () -> E) -> Foundation.Data {
+    Foundation.Data(hyperBytes(capacity: capacity, content: content))
 }
+#endif
 
 /// A complete HTML document that starts with a doctype declaration.
 ///
@@ -546,9 +603,14 @@ extension Double : HTElement {
 
 }
 
+#if !hasFeature(Embedded)
 #if canImport(SwiftUI) && canImport(WebKit)
     import SwiftUI
     import WebKit
+    #if canImport(_WebKit_SwiftUI)
+    // Some toolchains do not load the WebKit SwiftUI cross-import overlay automatically.
+    import _WebKit_SwiftUI
+    #endif
 
     /// A SwiftUI view that renders SwiftHT content in a WebKit-backed view.
     ///
@@ -588,4 +650,5 @@ extension Double : HTElement {
             }
         }
     }
+#endif
 #endif

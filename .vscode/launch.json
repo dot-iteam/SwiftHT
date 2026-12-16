@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug SwiftHT host smoke test",
+            "type": "swift",
+            "request": "launch",
+            "target": "SwiftHTEmbeddedSmoke",
+            "configuration": "debug",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "SwiftHT: Build host smoke test"
+        },
+        {
+            "name": "Debug SwiftHT Embedded smoke test",
+            "type": "swift",
+            "request": "launch",
+            "target": "SwiftHTEmbeddedSmoke",
+            "configuration": "release",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "SwiftHT: Build Embedded smoke test"
+        }
+    ]
+}
