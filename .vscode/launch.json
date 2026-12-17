@@ -5,19 +5,24 @@
             "name": "Debug SwiftHT host smoke test",
             "type": "swift",
             "request": "launch",
-            "target": "SwiftHTEmbeddedSmoke",
+            "program": "${workspaceFolder}/${binPath}/SwiftHTEmbeddedSmoke",
             "configuration": "debug",
             "cwd": "${workspaceFolder}",
-            "preLaunchTask": "SwiftHT: Build host smoke test"
+            "preLaunchTask": "SwiftHT: Build host smoke test",
+            "windows": {
+                "program": "${workspaceFolder}/.build/vscode-tests/debug/SwiftHTEmbeddedSmoke.exe"
+            }
         },
         {
             "name": "Debug SwiftHT Embedded smoke test",
             "type": "swift",
             "request": "launch",
-            "target": "SwiftHTEmbeddedSmoke",
-            "configuration": "release",
+            "program": "${workspaceFolder}/.build/embedded/SwiftHTEmbeddedSmoke",
             "cwd": "${workspaceFolder}",
-            "preLaunchTask": "SwiftHT: Build Embedded smoke test"
+            "preLaunchTask": "SwiftHT: Build Embedded smoke test",
+            "windows": {
+                "program": "${workspaceFolder}/.build/embedded-windows/SwiftHTEmbeddedSmoke.exe"
+            }
         }
     ]
 }
